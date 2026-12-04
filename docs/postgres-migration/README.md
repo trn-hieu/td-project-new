@@ -27,8 +27,8 @@ Backend `td-project-be` đang chạy trên MariaDB (prod); local và test dùng 
 | Thời gian | `timestamptz`. Dữ liệu cũ là giờ UTC: `USING col AT TIME ZONE 'UTC'`. Đặt `hibernate.jdbc.time_zone=UTC` và session `TimeZone=UTC`. |
 | `TINYINT(1)` ánh xạ Java Boolean | `boolean`; SQL dùng `TRUE`/`FALSE`. |
 | Cờ chuỗi khác (`request_type`…) | `varchar`; SQL so với chuỗi (`'1'`). |
-| 11 cột `JSON` (`AppraisalReport` ×7, `AppraisalShipDescription` ×2, `AppraisalReportAsset.other_info`, `AppraisalAssetGroup.evaluation_result_json`) | `jsonb` + `@JdbcTypeCode(SqlTypes.JSON)`. |
-| Cột `LONGTEXT`/`text` chứa JSON | Giữ `text`. Đọc trong SQL bằng `CASE WHEN col IS JSON THEN col::jsonb END`. |
+| 29 cột JSON: 11 cột gốc (`AppraisalReport` ×7, `AppraisalShipDescription` ×2, `AppraisalReportAsset.other_info`, `AppraisalAssetGroup.evaluation_result_json`) và 18 cột trước đây lưu `text` qua converter (`legal_documents` của `p_appraisal_request`/`m_appraisal_request`/`appraisal_certificate`/`appraisal_certificate_history`; 4 cột `*_details` của `compare_information` và `appraisal_group_compares`; `land_details_json`, `land_directions_json`, `actual_land_directions_json`, `land_price_json`; `control_compare_factor_labels.asset_types`; `audit_log.request_payload`) | `jsonb` + `@JdbcTypeCode(SqlTypes.JSON)`, ép trong `thanhdo.load`. SQL native đọc thành chuỗi phải `::text` (bắt buộc với `MAX`), ghi phải `CAST(? AS jsonb)`. JSON hỏng/chuỗi rỗng phải dọn trước (A8/A8b trong `verify.sql`). |
+| Cột `text` lẫn JSON và chuỗi thường (`certificate_no`, `certificate_seri`) hoặc cần giữ nguyên từng ký tự (`appraisal_certificate_qr_code.json_data`) | Giữ `text`. Đọc trong SQL bằng `CASE WHEN col IS JSON THEN col::jsonb END`. |
 | Collation | `vi_ci` (ICU `und-u-ks-level1`, nondeterministic). Chỉ gán cho cột văn bản người dùng tìm kiếm, **không** gán cho mã (`contract_id`, `branch`, `linked_branch`, token). |
 | LIKE | Giữ `LIKE` + `LikePattern`, không thêm `ILIKE`/`lower()`. |
 | Streaming | `org.hibernate.fetchSize` = `1000`, thay mọi `Integer.MIN_VALUE`. |
